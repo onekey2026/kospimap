@@ -134,7 +134,7 @@ def main():
     sectors = len({s["sector"] for s in STOCKS})
     md = f"{asof.month}/{asof.day}"
     asof_text = (f"기준일 {asof.isoformat()} ({WEEKDAY[asof.weekday()]}) · "
-                 "수정주가 기준(액면분할·무상증자 반영) · 매주 금요일 저녁 자동 업데이트")
+                 "수정주가 기준(액면분할·무상증자 반영) · 평일 저녁 자동 업데이트")
 
     html = TEMPLATE
     html = html.replace("/*__STOCKS__*/", "const STOCKS = [\n" + "\n".join(stocks_js) + "\n];")

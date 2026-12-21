@@ -1,9 +1,9 @@
-name: kospimap 주간 업데이트
+name: kospimap 평일 업데이트
 
 on:
   schedule:
-    # 매주 금요일 18:00 (한국시간) = 09:00 UTC. GitHub 사정으로 수십 분 늦을 수 있음.
-    - cron: "0 9 * * 5"
+    # 평일(월~금) 매일 18:00 (한국시간) = 09:00 UTC. GitHub 사정으로 수십 분 늦을 수 있음.
+    - cron: "0 9 * * 1-5"
   workflow_dispatch:   # Actions 탭에서 수동 실행
 
 permissions:
@@ -33,5 +33,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html
-          git commit -m "주간 업데이트 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          git commit -m "자동 업데이트 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           git push
