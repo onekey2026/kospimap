@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>주요 관심종목 히트맵</title>
+<style>
+  @import url('https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/static/pretendard.css');
+
+  :root{
+    --bg: #11131a;
+    --panel: #171a23;
+    --ink: #e8e9ee;
+    --ink-dim: #8b8fa3;
+    --rail-w: 168px;
+
+    --cell-w: 128px;
+    --cell-h: 96px;
+    --gap: 4px;
+    --block-gap: 16px;
+    --name-font: 13.5px;
+    --pct-font: 20px;
+    --head-font: 12px;
+    --cell-pad: 10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    display:flex;
+    height:100vh;
+  }
+
+  .rail{
+    width:var(--rail-w);
+    flex:0 0 var(--rail-w);
+    background:var(--panel);
+    padding:24px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+    border-right:1px solid #24273233;
+    height:100vh;
+    overflow-y:auto;
+  }
+  .rail-title{ font-size:15px; font-weight:700; letter-spacing:-0.01em; color:var(--ink); }
+  .rail-sub{ font-size:11px; color:var(--ink-dim); margin-top:2px; }
+  .period-list{ display:flex; flex-direction:column; gap:6px; }
+  .period-btn{
+    all:unset; cursor:pointer; padding:10px 12px; border-radius:8px;
+    font-size:13.5px; font-weight:600; color:var(--ink-dim);
+    transition:background .15s ease, color .15s ease;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .period-btn:hover{ background:#20232e; color:var(--ink); }
+  .period-btn.active{ background:#2a2e3c; color:#fff; box-shadow: inset 3px 0 0 0 #e5484d; }
+  .period-btn .arrow{ opacity:0; font-size:12px; }
+  .period-btn.active .arrow{ opacity:1; }
+
+  .fs-btn{
+    all:unset; cursor:pointer; padding:9px 12px; border-radius:8px;
+    font-size:12.5px; font-weight:600; color:var(--ink-dim);
+    background:#20232e; text-align:center;
+  }
+  .fs-btn:hover{ color:#fff; background:#2a2e3c; }
+
+  .legend{ margin-top:auto; font-size:11px; color:var(--ink-dim); line-height:1.6; }
+  .legend-scale{
+    height:8px; border-radius:4px; margin:8px 0 4px;
+    background:linear-gradient(to right, #1e3a8a, #2563eb, #93c5fd, #3a3d48, #fca5a5, #dc2626, #7f1d1d);
+  }
+  .legend-labels{ display:flex; justify-content:space-between; font-size:10px; }
+
+  .main{
+    flex:1;
+    padding:20px 26px;
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    min-width:0;
+  }
+  .main-header{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; flex:0 0 auto; }
+  .main-header h1{ font-size:18px; margin:0; font-weight:700; letter-spacing:-0.01em; }
+  .main-header .asof{ font-size:11.5px; color:var(--ink-dim); }
+  .stat-row{ display:flex; gap:16px; margin-bottom:14px; font-size:11.5px; color:var(--ink-dim); flex:0 0 auto; }
+  .stat-row b{ color:var(--ink); font-weight:700; font-variant-numeric: tabular-nums; }
+  .stat-up b{ color:#f87171; }
+  .stat-down b{ color:#60a5fa; }
+
+  .sectors{
+    display:flex;
+    flex-wrap:wrap;
+    align-content:flex-start;
+    align-items:flex-start;
+    gap:var(--block-gap);
+    flex:1 1 auto;
+    min-height:0;
+    overflow:hidden;
+  }
+  .sector-block{
+    background:#191c26;
+    border-radius:10px;
+    padding:calc(var(--gap) * 2);
+    box-shadow: 0 0 0 1px #262a37;
+  }
+  .sector-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding:2px 4px calc(var(--gap)*2);
+    font-size:var(--head-font);
+    font-weight:700;
+    color:#c7cad6;
+    letter-spacing:-0.01em;
+    white-space:nowrap;
+  }
+  .sector-head .cnt{ font-weight:500; color:var(--ink-dim); font-size:calc(var(--head-font) - 1px); }
+  .sector-grid{
+    display:grid;
+    gap:var(--gap);
+  }
+
+  .cell{
+    position:relative;
+    width:var(--cell-w);
+    height:var(--cell-h);
+    border-radius:7px;
+    padding:var(--cell-pad);
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    cursor:default;
+  }
+  .cell .name{
+    font-size:var(--name-font);
+    font-weight:700;
+    line-height:1.2;
+    color:rgba(255,255,255,.96);
+    text-shadow:0 1px 2px rgba(0,0,0,.4);
+    overflow:hidden;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+  }
+  .cell .pct{
+    font-family:'JetBrains Mono','Menlo',monospace;
+    font-size:var(--pct-font);
+    font-weight:800;
+    color:#fff;
+    text-shadow:0 1px 3px rgba(0,0,0,.45);
+    letter-spacing:-0.02em;
+  }
+  .cell .tooltip{
+    display:none;
+    position:absolute;
+    bottom:calc(100% + 6px);
+    left:50%;
+    transform:translateX(-50%);
+    background:#05060a;
+    color:#fff;
+    font-size:11px;
+    padding:6px 9px;
+    border-radius:6px;
+    white-space:nowrap;
+    box-shadow:0 4px 14px rgba(0,0,0,.5);
+    z-index:10;
+  }
+  .cell:hover .tooltip{ display:block; }
+  .cell.has-dot .name{ padding-right:calc(var(--dot) * .9); }
+  .dot{
+    position:absolute; top:calc(var(--cell-pad) * .6); right:calc(var(--cell-pad) * .6);
+    width:var(--dot); height:var(--dot); border-radius:50%;
+    background:#22c55e; border:2px solid #fff; box-sizing:border-box;
+    box-shadow:0 0 0 1px rgba(0,0,0,.35), 0 0 6px rgba(34,197,94,.8);
+  }
+  .legend-dot{ display:flex; align-items:center; gap:7px; margin-top:12px; font-size:11px; color:var(--ink-dim); line-height:1.3; }
+  .legend-dot i{ flex:0 0 auto; width:11px; height:11px; border-radius:50%; background:#22c55e; border:2px solid #fff; box-sizing:border-box; box-shadow:0 0 0 1px rgba(0,0,0,.35); }
+  .stat-ma b{ color:#4ade80; }
+  .cell:hover{ outline:2px solid rgba(255,255,255,.5); z-index:5; }
+</style>
+</head>
+<body>
+
+<div class="rail">
+  <div>
+    <div class="rail-title">주요 관심종목</div>
+    <div class="rail-sub">__COUNT__</div>
+  </div>
+  <div class="period-list" id="periodList"></div>
+  <button class="fs-btn" id="fsBtn">⛶ 전체화면으로 보기</button>
+  <div class="legend">
+    <div>등락률</div>
+    <div class="legend-scale"></div>
+    <div class="legend-labels"><span>하락</span><span>0</span><span>상승</span></div>
+    <div class="legend-dot"><i></i><span>20일선 위<br>(종가 &gt; 20일 단순이동평균, __MA_LABEL__ 기준)</span></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="main-header">
+    <h1 id="periodTitle"></h1>
+    <div class="asof">__ASOF__</div>
+  </div>
+  <div class="stat-row">
+    <div>상승 <b id="upCount" class="stat-up"></b></div>
+    <div>하락 <b id="downCount" class="stat-down"></b></div>
+    <div>평균 등락률 <b id="avgPct"></b></div>
+    <div class="stat-ma"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;border:1.5px solid #fff;margin-right:4px"></span>20일선 위 <b id="maCount"></b></div>
+  </div>
+  <div class="sectors" id="sectors"></div>
+</div>
+
+<script>
+/*__STOCKS__*/
+
+/*__MA20__*/
+/*__MA_DATE__*/
+const PERIODS = ["1일","1주","1개월","3개월","6개월","1년"];
+let current = "1일";
+
+function colorFor(pct){
+  const cap = 30;
+  const clamped = Math.max(-cap, Math.min(cap, pct));
+  const t = clamped / cap;
+  if (t >= 0) return mixColor([58,61,72], [220,38,38], t);
+  return mixColor([58,61,72], [37,99,235], -t);
+}
+function mixColor(c1, c2, t){
+  const r = Math.round(c1[0] + (c2[0]-c1[0])*t);
+  const g = Math.round(c1[1] + (c2[1]-c1[1])*t);
+  const b = Math.round(c1[2] + (c2[2]-c1[2])*t);
+  return `rgb(${r},${g},${b})`;
+}
+
+function groupBySector(){
+  const map = new Map();
+  STOCKS.forEach(s=>{
+    if(!map.has(s.sector)) map.set(s.sector, []);
+    map.get(s.sector).push(s);
+  });
+  return map;
+}
+
+function render(){
+  document.getElementById('periodTitle').textContent = `${current} 등락률`;
+  const container = document.getElementById('sectors');
+  container.innerHTML = '';
+
+  let up=0, down=0, sum=0;
+  STOCKS.forEach(s=>{ const p=s.chg[current]; if(p>0)up++; else if(p<0)down++; sum+=p; });
+  document.getElementById('upCount').textContent = up + '종목';
+  document.getElementById('downCount').textContent = down + '종목';
+  document.getElementById('avgPct').textContent = (sum/STOCKS.length).toFixed(2) + '%';
+  const maN = STOCKS.filter(s=>MA20[s.code] && s.price > MA20[s.code][0]).length;
+  document.getElementById('maCount').textContent = maN + '/' + STOCKS.length + '종목';
+
+  const groups = groupBySector();
+  groups.forEach((stocks, sector)=>{
+    const cols = Math.ceil(Math.sqrt(stocks.length));
+    const block = document.createElement('div');
+    block.className = 'sector-block';
+
+    const head = document.createElement('div');
+    head.className = 'sector-head';
+    head.innerHTML = `<span>${sector}</span><span class="cnt">${stocks.length}</span>`;
+    block.appendChild(head);
+
+    const grid = document.createElement('div');
+    grid.className = 'sector-grid';
+    grid.style.gridTemplateColumns = `repeat(${cols}, var(--cell-w))`;
+
+    stocks.forEach(s=>{
+      const pct = s.chg[current];
+      const cell = document.createElement('div');
+      cell.className='cell';
+      cell.style.background = colorFor(pct);
+      const m = MA20[s.code];
+      const above = m && s.price > m[0];
+      const maTip = m ? ` · 20일선 ${m[0].toLocaleString()}원 (${m[1]>0?'+':''}${m[1].toFixed(2)}%)` : '';
+      if (above) cell.classList.add('has-dot');
+      cell.innerHTML = `
+        ${above ? '<span class="dot"></span>' : ''}
+        <div class="name">${s.name}</div>
+        <div class="pct">${pct>0?'+':''}${pct.toFixed(2)}%</div>
+        <div class="tooltip">${s.code} · ${s.price.toLocaleString()}원${maTip}</div>
+      `;
+      grid.appendChild(cell);
+    });
+
+    block.appendChild(grid);
+    container.appendChild(block);
+  });
+
+  fitToScreen();
+}
+
+function renderRail(){
+  const list = document.getElementById('periodList');
+  list.innerHTML='';
+  PERIODS.forEach(p=>{
+    const btn = document.createElement('button');
+    btn.className = 'period-btn' + (p===current?' active':'');
+    btn.innerHTML = `<span>${p}</span><span class="arrow">▸</span>`;
+    btn.onclick = ()=>{ current = p; renderRail(); render(); };
+    list.appendChild(btn);
+  });
+}
+
+const BASE = { cellW:128, cellH:96, gap:4, blockGap:16, nameFont:13.5, pctFont:20, headFont:12, cellPad:10 };
+
+function applyScale(s){
+  const root = document.documentElement.style;
+  root.setProperty('--cell-w', (BASE.cellW*s).toFixed(1)+'px');
+  root.setProperty('--cell-h', (BASE.cellH*s).toFixed(1)+'px');
+  root.setProperty('--gap', Math.max(2,(BASE.gap*s)).toFixed(1)+'px');
+  root.setProperty('--block-gap', Math.max(6,(BASE.blockGap*s)).toFixed(1)+'px');
+  root.setProperty('--name-font', Math.max(8,(BASE.nameFont*s)).toFixed(1)+'px');
+  root.setProperty('--pct-font', Math.max(9,(BASE.pctFont*s)).toFixed(1)+'px');
+  root.setProperty('--head-font', Math.max(8,(BASE.headFont*s)).toFixed(1)+'px');
+  root.setProperty('--dot', Math.max(8,(BASE.cellPad*1.3*s)).toFixed(1)+'px');
+  root.setProperty('--cell-pad', Math.max(3,(BASE.cellPad*s)).toFixed(1)+'px');
+}
+
+function fitToScreen(){
+  const container = document.getElementById('sectors');
+  if (!container.children.length) return;
+  let lo = 0.22, hi = 1.15, best = 0.22;
+  for (let i=0;i<14;i++){
+    const mid = (lo+hi)/2;
+    applyScale(mid);
+    const fitsH = container.scrollHeight <= container.clientHeight + 1;
+    const fitsW = container.scrollWidth  <= container.clientWidth + 1;
+    if (fitsH && fitsW){ best = mid; lo = mid; } else { hi = mid; }
+  }
+  applyScale(best);
+}
+
+document.getElementById('fsBtn').addEventListener('click', ()=>{
+  if (!document.fullscreenElement){
+    document.documentElement.requestFullscreen().catch(()=>{});
+  } else {
+    document.exitFullscreen();
+  }
+});
+document.addEventListener('fullscreenchange', fitToScreen);
+window.addEventListener('resize', fitToScreen);
+
+renderRail();
+render();
+</script>
+</body>
+</html>
