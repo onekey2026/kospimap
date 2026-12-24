@@ -5,10 +5,17 @@ on:
     # 평일(월~금) 매일 18:07 (한국시간) = 09:07 UTC.
     # 정각(:00)은 GitHub 예약이 몰려 크게 밀리므로 7분으로 둠. 그래도 늦을 수 있음.
     - cron: "7 9 * * 1-5"
+    # 예비 실행: 19:37, 21:37 (한국시간). 이미 갱신됐으면 변경 없음으로 끝나 배포도 없음.
+    - cron: "37 10 * * 1-5"
+    - cron: "37 12 * * 1-5"
   workflow_dispatch:   # Actions 탭에서 수동 실행
 
 permissions:
   contents: write
+
+concurrency:
+  group: kospimap-update
+  cancel-in-progress: false
 
 jobs:
   build:
